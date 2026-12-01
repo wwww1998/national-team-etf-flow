@@ -8,7 +8,7 @@
 原理: 本机 github.com 常被解析到劫持 IP 导致 git 报 Connection reset, 而 api.github.com 正常,
       故以 API 覆盖/新增指定路径的 blob, 基于远端最新 tree 建新 commit 并快进 ref。
 """
-import base64, json, os, re, subprocess, sys, time, requests
+import base64, hashlib, json, os, re, subprocess, sys, time, requests
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 BRANCH = "main"
@@ -55,6 +55,11 @@ def api_push(files, msg):
     base = chk(requests.get(API + "/git/ref/heads/" + BRANCH, headers=H, timeout=60), "ref")["object"]["sha"]
     base_tree = chk(requests.get(API + "/git/commits/" + base, headers=H, timeout=60), "commit")["tree"]["sha"]
     print("远端 %s = %s" % (BRANCH, base[:8]))
+    tree_map = {}
+    tr = chk(requests.get(API + "/git/trees/" + base_tree + "?recursive=1", headers=H, timeout=300), "base tree")
+    for it in tr.get("tree", []):
+        if it.get("type") == "blob":
+            tree_map[it["path"]] = it["sha"]
     items, del_paths = [], []
     for p in files:
         full = os.path.join(BASE, p)
@@ -66,6 +71,8 @@ def api_push(files, msg):
         if len(raw) > SKIP:
             print("  跳过超大文件", p)
             continue
+        if tree_map.get(rel) == hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest():
+            continue      # 与远端内容一致: 不上传, 避免用本地旧文件覆盖远端新数据
         b = chk(requests.post(API + "/git/blobs", headers=H, timeout=300,
                               json={"content": base64.b64encode(raw).decode(), "encoding": "base64"}), "blob " + p)
         items.append({"path": rel, "mode": "100644", "type": "blob", "sha": b["sha"]})
