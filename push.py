@@ -23,16 +23,29 @@ def git(*args, check=False):
     return r
 
 
-def api_push(files, msg):
+def _ctx():
+    """解析 remote 中的 token 与仓库, 返回 (API 前缀, 请求头)"""
     url = git("remote", "get-url", "origin", check=True).stdout.strip()
     m = re.search(r"x-access-token:([^@]+)@", url) or re.search(r"https://([^@]+)@", url)
     tok = os.environ.get("GITHUB_TOKEN") or (m.group(1) if m else "")
     if not tok:
         raise SystemExit("未找到 GitHub token")
     owner_repo = re.search(r"github\.com[/:]([^/]+/[^/.]+?)(?:\.git)?$", url).group(1)
-    API = "https://api.github.com/repos/" + owner_repo
-    H = {"Authorization": "token " + tok, "Accept": "application/vnd.github+json",
-         "X-GitHub-Api-Version": "2022-11-28"}
+    return ("https://api.github.com/repos/" + owner_repo,
+            {"Authorization": "token " + tok, "Accept": "application/vnd.github+json",
+             "X-GitHub-Api-Version": "2022-11-28"})
+
+
+def remote_head():
+    API, H = _ctx()
+    r = requests.get(API + "/git/ref/heads/" + BRANCH, headers=H, timeout=60)
+    if r.status_code >= 300:
+        raise RuntimeError(r.text[:150])
+    return r.json()["object"]["sha"]
+
+
+def api_push(files, msg):
+    API, H = _ctx()
 
     def chk(r, what):
         if r.status_code >= 300:
@@ -79,6 +92,10 @@ def api_push(files, msg):
 def main():
     files = sys.argv[1:]
     if not files:
+        try:      # 先把 origin/main 对齐远端真实最新, 否则陈旧的引用会把本地旧文件误判为"改动"而覆盖远端新数据
+            git("update-ref", "refs/remotes/origin/" + BRANCH, remote_head())
+        except Exception as e:
+            print("同步远端引用失败(按本地引用继续): %s" % str(e)[:70])
         d = git("-c", "core.quotepath=false", "diff", "--name-only", "-z", "origin/" + BRANCH + "...HEAD")
         files = [x for x in d.stdout.split("\0") if x.strip()]
     msg = git("log", "-1", "--pretty=%s").stdout.strip() or "chore: 自动更新"
