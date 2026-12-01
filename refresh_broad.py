@@ -557,15 +557,21 @@ def fill_kline_gaps(dates, arr, cmap, secid, tx_code, label):
             filled += n
             print("  %s 缺日自愈(%s): 补%d日" % (label, src, n), flush=True)
 
-    for fn, src in ((lambda d: fetch_kline(d, secid), "东财"),
-                    (lambda d: fetch_kline_tx(d, tx_code), "腾讯")):
-        rest = [(i, k) for i, k in miss if not arr[i]]
-        if not rest:
-            break
-        try:
-            _apply(rest, fn([dates[i] for i, _ in rest]), src)
-        except Exception as e:
-            print("  %s 缺日自愈(%s)未成功: %s" % (label, src, str(e)[:60]), flush=True)
+    for fn, src, tries in ((lambda d: fetch_kline(d, secid), "东财", 3),
+                           (lambda d: fetch_kline_tx(d, tx_code), "腾讯", 1)):
+        for a in range(tries):
+            rest = [(i, k) for i, k in miss if not arr[i]]
+            if not rest:
+                break
+            try:
+                _apply(rest, fn([dates[i] for i, _ in rest]), src)
+                if all(arr[i] for i, _ in rest):
+                    break
+            except Exception as e:
+                if a == tries - 1:
+                    print("  %s 缺日自愈(%s)未成功: %s" % (label, src, str(e)[:60]), flush=True)
+                else:
+                    time.sleep(6)
     rest = [(i, k) for i, k in miss if not arr[i]]
     if rest:
         try:
