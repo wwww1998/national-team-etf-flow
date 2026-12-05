@@ -1422,7 +1422,9 @@ svg text{{fill:var(--mut);font-size:10px}}
         <span>更新时间 <b>{escape_html(p['updated'])}</b></span>
         <span>标的口径：8大宽基指数跟踪ETF 共 <b>{len(etfs)}</b> 只 · 全市场净申赎</span>
         <button onclick="location.reload()" title="点击重新加载，并按沪深两市同步日期展示最新数据"
-           style="cursor:pointer;margin-left:6px;padding:4px 12px;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--card,#fff);color:var(--txt,#111);font-size:12px">🔄 刷新数据</button></div>
+           style="cursor:pointer;margin-left:6px;padding:4px 12px;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--card,#fff);color:var(--txt,#111);font-size:12px">🔄 刷新数据</button>
+        <a href="etf-flow-broad.html" title="8类宽基ETF 累计净买入 / 持仓金额 / 每日净申赎走势图"
+           style="cursor:pointer;margin-left:6px;padding:4px 12px;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--card,#fff);color:var(--txt,#111);font-size:12px;text-decoration:none;display:inline-block">📈 净流入走势图</a></div>
       <div style="color:var(--mut);font-size:12px;margin-top:6px">本表为全市场宽基指数ETF（{len(etfs)}只，覆盖沪深300、上证50、中证500、中证1000、创业板、科创板50、中证A500、中证2000 八大宽基）的每日净申赎估算；仅含纯跟踪该指数的产品，排除增强型与风格型（成长/价值/红利/低波）。</div>
     </div>
   </div>
@@ -1445,6 +1447,12 @@ svg text{{fill:var(--mut);font-size:10px}}
     <div class="kpi"><div class="lb">今年以来累计 ({cur_year}年{len(ytd_days)}个交易日)</div>
       <div class="vl {cls(ytd_tot)}">{fnum(ytd_tot, True)}</div>
       <div class="tg {cls(ytd_tot)}">{ "净买入" if ytd_tot>=0 else "净卖出" } 亿元</div></div>
+  </div>
+  <div class="card"><h2>累计净买入 / 持仓金额 / 每日净申赎走势（8类宽基ETF · 可缩放平移）</h2>
+    <div style="overflow-x:auto">
+      <iframe src="etf-flow-broad.html" title="8类宽基ETF净流入走势图" loading="lazy"
+        style="width:886px;height:860px;border:0;display:block;margin:0 auto"></iframe>
+    </div>
   </div>
   <div class="card"><h2>同类指数品种 · 每日净买卖明细（金额 / 倍量金额 · 最近{HOT}个交易日，亿元 · 可横向滚动）</h2>
     <div style="overflow-x:auto"><table class="matrix">
@@ -1524,4 +1532,11 @@ if __name__ == "__main__":
     render_html(p)
     # ASCII 文件名副本, 供外部脚本(如 Windows 计划任务)在 ANSI 编码下安全引用
     shutil.copyfile(REPORT, os.path.join(OUT_DIR, "report_latest.html"))
+    # 报表写完后自动重建走势图(etf-flow-broad.html); 失败只告警, 不影响报表
+    try:
+        import subprocess
+        subprocess.run([sys.executable, os.path.join(OUT_DIR, "build_flow.py"), "broad"],
+                       check=True, timeout=300)
+    except Exception as e:
+        print("走势图生成失败(不影响报表):", str(e)[:120], flush=True)
     print("数据更新完成, 最新数据日:", p["data_asof"], "共", len(p["dates"]), "个交易日")

@@ -43,7 +43,7 @@ jobs:
         run: |
           python refresh_broad.py || (echo "::warning::宽基首次刷新失败, 60s后重试"; sleep 60; python refresh_broad.py)
 
-      - name: 将生成报表复制为 index.html / broad.html 并提交(含份额/ K线缓存回写)
+      - name: 将生成报表复制为 index.html / broad.html 并提交(含走势图/份额/K线缓存回写)
         run: |
           cp "国家队ETF每日净买入卖出报表.html" index.html
           [ -f "全市场宽基指数基金统计.html" ] && cp "全市场宽基指数基金统计.html" broad.html
@@ -55,6 +55,10 @@ jobs:
           [ -f _broad_shares_cache.json ] && git add _broad_shares_cache.json
           [ -f _broad_kline_cache.json ] && git add _broad_kline_cache.json
           [ -f _broad_nav_cache.json ] && git add _broad_nav_cache.json
+          # 走势图由 refresh.py / refresh_broad.py 末尾自动调用 build_flow.py 重建
+          [ -f etf-flow.html ] && git add etf-flow.html
+          [ -f etf-flow-broad.html ] && git add etf-flow-broad.html
+          [ -f _idx_hist.json ] && git add _idx_hist.json
           if git diff --cached --quiet; then
             echo "报表无变化, 跳过提交"
           else
