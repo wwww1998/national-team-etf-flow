@@ -341,6 +341,15 @@ CAT_MAP = {
     "159376": "中证A500",
 }
 
+# 四张明细表的固定展示顺序(与数据无关, 只影响行序): 科创板50→创业板→上证50→沪深300→中证500→中证A500→中证1000→中证2000
+CAT_ORDER = ["科创板50", "创业板", "上证50", "沪深300", "中证500", "中证A500", "中证1000", "中证2000"]
+
+
+def cat_sort(cats):
+    """按 CAT_ORDER 排类; 不在清单里的类别排在最后, 并保持原有相对顺序"""
+    _i = {c: i for i, c in enumerate(CAT_ORDER)}
+    return sorted(cats, key=lambda c: _i.get(c, len(CAT_ORDER)))
+
 
 # 各类指数 → 行情K线源(东财secid, 腾讯code)。用于"各类指数K线 × 该类ETF净买入联动"图
 CAT_INDEX = {
@@ -1185,7 +1194,7 @@ def render_html(p):
     cat_rows_html = ""
     cat_share_tot = cat_today_tot = cat_week_tot = cat_month_tot = cat_mv_tot = 0.0
     cat_s25_tot = cat_mv25_tot = 0.0
-    for cat in sorted(agg, key=lambda c: sum(x["month"] for x in agg[c]), reverse=True):
+    for cat in cat_sort(agg):
         es = agg[cat]
         td = sum(x["today"] for x in es); wk = sum(x["week"] for x in es)
         mo = sum(x["month"] for x in es); sh = sum(x["last_share"] for x in es)
@@ -1230,12 +1239,12 @@ def render_html(p):
         if m is None:
             return f'<td class="r {c}">{top}</td>'
         return f'<td class="r {c}">{top}<div class="mult {cls(m)}">{m:+.2f}倍</div></td>'
-    # 同一指数的 ETF 放在一起展示: 先按类别近{HOT}日净买入合计排序, 类内再按单只合计排序, 类前插入分组行
+    # 同一指数的 ETF 放在一起展示: 类别按固定顺序(CAT_ORDER), 类内按单只近{HOT}日合计降序, 类前插入分组行
     _hot_sum = lambda e: sum(e["series"].get(d) or 0 for d in hot_dates)
     _groups = {}
     for e in etfs:
         _groups.setdefault(e.get("cat", "其他"), []).append(e)
-    for _cat in sorted(_groups, key=lambda c: sum(_hot_sum(e) for e in _groups[c]), reverse=True):
+    for _cat in cat_sort(_groups):
         hot_html += ('<tr class="ghead"><td colspan="%d">%s · %d只</td></tr>'
                      % (len(hot_dates) + 1, escape_html(_cat), len(_groups[_cat])))
         for e in sorted(_groups[_cat], key=_hot_sum, reverse=True):
@@ -1258,7 +1267,7 @@ def render_html(p):
             v = e["series"].get(d)
             if v is not None:
                 cd[d] = cd.get(d, 0) + v
-    cat_order = sorted(cat_daily, key=lambda c: sum(cat_daily[c].get(d, 0) for d in hot_dates), reverse=True)
+    cat_order = cat_sort(cat_daily)
     cat_mv = {}
     for e in etfs:
         g = e.get("cat", "其他")
@@ -1281,13 +1290,13 @@ def render_html(p):
         tot_cells += _dm_cell(v, m)
     cat_daily_tot = f'<tr class="ctot"><td><b>全部（{len(cat_daily)}类{len(etfs)}只）</b></td>{tot_cells}</tr>'
 
-    # 表格行: 同一指数的 ETF 放在一起, 类别按近一月合计降序, 类内按近一月降序, 类前插入分组行
+    # 表格行: 同一指数的 ETF 放在一起, 类别按固定顺序(CAT_ORDER), 类内按近一月降序, 类前插入分组行
     rows = ""
     _sum_groups = {}
     for e in etfs:
         _sum_groups.setdefault(e.get("cat", "其他"), []).append(e)
     _sum_rows = ""
-    for _cat in sorted(_sum_groups, key=lambda c: sum(x["month"] for x in _sum_groups[c]), reverse=True):
+    for _cat in cat_sort(_sum_groups):
         _sum_rows += ('<tr class="ghead"><td colspan="6">%s · %d只</td></tr>'
                       % (escape_html(_cat), len(_sum_groups[_cat])))
         for e in sorted(_sum_groups[_cat], key=lambda x: x["month"], reverse=True):
@@ -1491,7 +1500,7 @@ svg text{{fill:var(--mut);font-size:10px}}
     <div id="klnBox" style="height:520px;width:100%"></div>
     <div id="klnTip" class="ktip">默认显示中证全指K线与全部宽基ETF每日净买入联动；下拉可切换至{len(CAT_INDEX)}类细分指数（沪深300、创业板等）K线 × 该类ETF净买入合计。上方为指数日K线，下方为当日净买入金额（亿元）；红=净买入、绿=净卖出。</div>
   </div>
-  <div class="card"><h2>分品种汇总 · 近一周 / 近一月净买入卖出（亿元，按近一月降序）</h2>
+  <div class="card"><h2>分品种汇总 · 近一周 / 近一月净买入卖出（亿元）</h2>
     <div style="overflow-x:auto"><table>
       <thead><tr><th>品种</th><th>最新份额(亿)</th><th>今日</th><th>近一周</th><th>近一月</th><th style="width:90px">近一月强度</th></tr></thead>
       <tbody>{rows}</tbody>
