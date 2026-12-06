@@ -127,6 +127,18 @@ else:
 
 N = len(DATES)
 IX = {d: i for i, d in enumerate(DATES)}
+
+
+def _snap(d, back=False):
+    """把非交易日(周末/节假日)吸附到最近的交易日, 避免虚线框等标注整段丢失"""
+    if d in IX:
+        return d
+    cand = [x for x in DATES if (x <= d if back else x >= d)]
+    if not cand:
+        return DATES[0] if back else DATES[-1]
+    return cand[-1] if back else cand[0]
+
+
 IDXH = load_index_hist()
 IDX = [IDXH.get(d) for d in DATES]
 print("%s: %d 天 %s ~ %s, 累计末值 %s, 持仓末值 %s, 指数缺失 %d 日" % (
@@ -178,6 +190,9 @@ RED_RAW = []
 GRN_RAW = []
 RECTS = [{"d0": "2023-10-23", "d1": "2024-09-23", "y0": 104, "y1": 268},
          {"d0": "2026-07-19", "d1": "2026-11-26", "y0": 150, "y1": 362}]
+for _r in RECTS:
+    _r["d0"] = _snap(_r["d0"])
+    _r["d1"] = _snap(_r["d1"], True)
 
 
 def mk(raw):
