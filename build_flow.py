@@ -277,16 +277,16 @@ svg.drag{cursor:grabbing}
 .cum{fill:none;stroke:#4472C4;stroke-width:1.6}
 .hold{fill:none;stroke:#7030A0;stroke-width:1.25;stroke-opacity:.9}
 .lgx{font-size:12px;fill:#404040}
-.idx{fill:none;stroke:#B5D4E9;stroke-width:1}
+.idx{fill:none;stroke:#00B0F0;stroke-width:1.8}
 .dash{fill:none;stroke:#FF0000;stroke-width:1.6;stroke-dasharray:5 4}
 .lg{font-size:13px;fill:#fff;font-weight:bold}
-.arw{fill:none;stroke:#4472C4;stroke-width:1.4}
-.arwh{fill:#4472C4;stroke:none}
+.arw{fill:none;stroke:#00B0F0;stroke-width:1.4}
+.arwh{fill:#00B0F0;stroke:none}
 .ld{stroke:#A6A6A6;stroke-width:.7}
 .dot{fill:#4472C4}
 .lb{font-size:11px;fill:#262626;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
-.cn{font-size:13px;fill:#C00000;font-weight:bold;paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
-.gr{font-size:13px;fill:#00B050;font-weight:bold;paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
+.cn{font-size:13px;fill:#d43d2a;font-weight:bold;paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
+.gr{font-size:13px;fill:#1f9d7b;font-weight:bold;paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
 .hint{font-size:11px;fill:#8C8C8C}
 .tb{padding:6px 12px 6px;display:flex;gap:6px;align-items:center}
 .tb button,.tb .lnk{font-size:12px;font-family:inherit;line-height:18px;padding:4px 12px;
@@ -299,12 +299,12 @@ svg.drag{cursor:grabbing}
 .nh{font-weight:bold;color:#262626;margin-bottom:1px}
 .notes ul{margin:0;padding-left:18px}
 .notes .k{color:#262626}
-.notes li.u .k{color:#C00000}
-.notes li.d .k{color:#00B050}
+.notes li.u .k{color:#d43d2a}
+.notes li.d .k{color:#1f9d7b}
 .notes .v{color:#7F7F7F;margin-left:8px}
 .guide{stroke:#595959;stroke-width:1;stroke-dasharray:3 3;pointer-events:none}
 .hdot{fill:#4472C4;stroke:#fff;stroke-width:1.2;pointer-events:none}
-.hdot2{fill:#9CC3E0;stroke:#fff;stroke-width:1;pointer-events:none}
+.hdot2{fill:#00B0F0;stroke:#fff;stroke-width:1.2;pointer-events:none}
 .hdot3{fill:#7030A0;stroke:#fff;stroke-width:1.1;pointer-events:none}
 .htag{fill:rgba(255,255,255,.94);stroke:#BFBFBF;stroke-width:.8;pointer-events:none}
 .htxt{font-size:11px;fill:#262626;pointer-events:none}
@@ -338,13 +338,13 @@ var N250=250, i0=Math.max(0,N-N250), i1=N-1, hv=-1;
 var PAD={gl:' stroke="#D9D9D9" stroke-width="1"',fr:' stroke="#7F7F7F" stroke-width="1"',
 ax:' font-size="11" fill="#262626"',tt:' font-size="15" font-weight="bold" fill="#262626"',
 bar:' stroke-width="1.1" fill="none"',cum:' fill="none" stroke="#4472C4" stroke-width="1.6"',
-hold:' fill="none" stroke="#7030A0" stroke-width="1.25"',idx:' fill="none" stroke="#B5D4E9" stroke-width="1"',
+hold:' fill="none" stroke="#7030A0" stroke-width="1.25"',idx:' fill="none" stroke="#00B0F0" stroke-width="1.8"',
 dash:' fill="none" stroke="#FF0000" stroke-width="1.6" stroke-dasharray="5 4"',
 lgx:' font-size="12" fill="#404040"',lg:' font-size="13" fill="#FFFFFF" font-weight="bold"',
 arw:' fill="none" stroke="#4472C4" stroke-width="1.4"',arwh:' fill="#4472C4"',
 ld:' stroke="#A6A6A6" stroke-width=".7"',dot:' fill="#4472C4"',lb:' font-size="11" fill="#262626"',
-hint:' font-size="11" fill="#8C8C8C"',cn:' font-size="13" fill="#C00000" font-weight="bold"',
-gr:' font-size="13" fill="#00B050" font-weight="bold"'};
+hint:' font-size="11" fill="#8C8C8C"',cn:' font-size="13" fill="#d43d2a" font-weight="bold"',
+gr:' font-size="13" fill="#1f9d7b" font-weight="bold"'};
 function hard(s){return s.replace(/class="([a-z0-9]+)"/g,function(m,c){return PAD[c]?'class="'+c+'"'+PAD[c]:m;});}
 
 function gx(i){return XA+(i-i0+0.5)*(XB-XA)/(i1-i0+1);}
@@ -398,8 +398,8 @@ function render(){
     var seg='M'+xx+' '+BASE+'L'+xx+' '+yy;
     (v>=0?pr:pg).push(seg);
   }
-  if(pg.length) o.push('<path class="bar" stroke="#00B050" d="'+pg.join('')+'"/>');
-  if(pr.length) o.push('<path class="bar" stroke="#C00000" d="'+pr.join('')+'"/>');
+  if(pg.length) o.push('<path class="bar" stroke="#1f9d7b" d="'+pg.join('')+'"/>');
+  if(pr.length) o.push('<path class="bar" stroke="#d43d2a" d="'+pr.join('')+'"/>');
 
   var pi='', pc='', ph='', st1=true, st2=true, st3=true;
   for(var i3=lo;i3<=hi;i3++){
@@ -444,7 +444,7 @@ function render(){
     o.push('<text class="lb" x="'+ax.toFixed(1)+'" y="'+ay.toFixed(1)+'" text-anchor="'+L.a+'">'+D[im]+', '+Math.round(C[im])+'</text>');
   }
 
-  o.push('<rect x="85" y="120" width="107" height="26" fill="#4472C4"/>');
+  o.push('<rect x="85" y="120" width="107" height="26" fill="#00B0F0"/>');
   o.push('<text class="lg" x="138.5" y="137" text-anchor="middle">上证指数</text>');
   var it=Math.round(i0+((117-XA)/W)*span-0.5);
   if(it>=0&&it<N&&I[it]){
@@ -573,9 +573,9 @@ for i in range(I0D, I1D + 1):
     y = yR(max(min(v, RV1), RV0))
     (pr if v >= 0 else pg).append("M%.1f %.1fL%.1f %.1f" % (x, BASE, x, y))
 if pg:
-    d0.append('<path class="bar" stroke="#00B050" d="%s"/>' % "".join(pg))
+    d0.append('<path class="bar" stroke="#1f9d7b" d="%s"/>' % "".join(pg))
 if pr:
-    d0.append('<path class="bar" stroke="#C00000" d="%s"/>' % "".join(pr))
+    d0.append('<path class="bar" stroke="#d43d2a" d="%s"/>' % "".join(pr))
 pi = "M" + " L".join("%.1f %.1f" % (xw(i), yI(IDX[i])) for i in range(I0D, I1D + 1) if IDX[i])
 pc = "M" + " L".join("%.1f %.1f" % (xw(i), yL(CUM[i])) for i in range(I0D, I1D + 1))
 ph = "M" + " L".join("%.1f %.1f" % (xw(i), yL(HOLD[i])) for i in range(I0D, I1D + 1)
@@ -609,7 +609,7 @@ for L in LBL:
     d0.append('<text class="lb" x="%.1f" y="%.1f" text-anchor="%s">%s, %d</text>'
               % (tx, ay, L["a"], L["d"], round(CUM[i])))
 _it = min(N - 1, int(I0D + (117 - XA) / DXW))
-d0.append('<rect x="85" y="120" width="107" height="26" fill="#4472C4"/>')
+d0.append('<rect x="85" y="120" width="107" height="26" fill="#00B0F0"/>')
 d0.append('<text class="lg" x="138.5" y="137" text-anchor="middle">上证指数</text>')
 if IDX[_it]:
     _tail = yI(IDX[_it])
@@ -624,16 +624,16 @@ _PAD = {"gl": ' stroke="#D9D9D9" stroke-width="1"', "fr": ' stroke="#7F7F7F" str
         "bar": ' stroke-width="1.1" fill="none"',
         "cum": ' fill="none" stroke="#4472C4" stroke-width="1.6"',
         "hold": ' fill="none" stroke="#7030A0" stroke-width="1.25"',
-        "idx": ' fill="none" stroke="#B5D4E9" stroke-width="1"',
+        "idx": ' fill="none" stroke="#00B0F0" stroke-width="1.8"',
         "dash": ' fill="none" stroke="#FF0000" stroke-width="1.6" stroke-dasharray="5 4"',
         "lgx": ' font-size="12" fill="#404040"',
         "lg": ' font-size="13" fill="#FFFFFF" font-weight="bold"',
-        "arw": ' fill="none" stroke="#4472C4" stroke-width="1.4"', "arwh": ' fill="#4472C4"',
+        "arw": ' fill="none" stroke="#00B0F0" stroke-width="1.4"', "arwh": ' fill="#00B0F0"',
         "ld": ' stroke="#A6A6A6" stroke-width=".7"', "dot": ' fill="#4472C4"',
         "lb": ' font-size="11" fill="#262626"',
         "hint": ' font-size="11" fill="#8C8C8C"',
-        "cn": ' font-size="13" fill="#C00000" font-weight="bold"',
-        "gr": ' font-size="13" fill="#00B050" font-weight="bold"'}
+        "cn": ' font-size="13" fill="#d43d2a" font-weight="bold"',
+        "gr": ' font-size="13" fill="#1f9d7b" font-weight="bold"'}
 
 
 def harden(s):
