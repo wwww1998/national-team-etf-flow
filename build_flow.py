@@ -186,6 +186,17 @@ LBL_RAW = [("2018-01-02", 6, 22, "start"),
            ("2026-12-02", -14, -26, "end")]
 LBL = [{"d": d, "o": o, "dy": dy, "a": a} for d, o, dy, a in LBL_RAW]
 
+# 持仓金额曲线上的醒目数值标记(峰/谷): 日期, x偏移, y偏移, 对齐
+HOLD_MARKS = [("2026-01-12", 8, 22, "start"),
+              ("2026-07-03", 8, -14, "start")]
+HM = [{"d": _snap(d), "o": o, "dy": dy, "a": a} for d, o, dy, a in HOLD_MARKS]
+
+
+def fmtv(v):
+    """持仓金额标签: 整数不带小数, 否则保留 1 位, 均加千分位"""
+    return "{:,}".format(int(round(v))) if abs(v - round(v)) < 0.05 else "{:,.1f}".format(v)
+
+
 RED_RAW = []
 GRN_RAW = []
 RECTS = [{"d0": "2023-10-23", "d1": "2024-09-23", "y0": 104, "y1": 268},
@@ -288,6 +299,7 @@ svg.drag{cursor:grabbing}
 .cn{font-size:13px;fill:#d43d2a;font-weight:bold;paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
 .gr{font-size:13px;fill:#1f9d7b;font-weight:bold;paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
 .hint{font-size:11px;fill:#8C8C8C}
+.hv{font-size:13.5px;fill:#7030A0;font-weight:bold;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
 .tb{padding:6px 12px 6px;display:flex;gap:6px;align-items:center}
 .tb button,.tb .lnk{font-size:12px;font-family:inherit;line-height:18px;padding:4px 12px;
  border:1px solid #D0D0D0;background:#fff;color:#333;border-radius:6px;cursor:pointer;
@@ -329,7 +341,7 @@ __NOTES__
 <div id="tip"></div>
 </div>
 <script>
-var DATA=__DATA__, LBL=__LBL__, RED=__RED__, GRN=__GRN__, RECTS=__RECTS__;
+var DATA=__DATA__, LBL=__LBL__, RED=__RED__, GRN=__GRN__, RECTS=__RECTS__, HM=__HM__;
 var P=__P__;
 var D=DATA.d, C=DATA.c, F=DATA.f, I=DATA.i, Hh=DATA.h, N=D.length;
 var XA=P.XA, XB=P.XB, YT=P.YT, YB=P.YB, BASE=P.BASE;
@@ -442,6 +454,14 @@ function render(){
     o.push('<line class="ld" x1="'+ax.toFixed(1)+'" y1="'+(ay-4).toFixed(1)+'" x2="'+X(im).toFixed(1)+'" y2="'+yL(C[im]).toFixed(1)+'"/>');
     o.push('<circle class="dot" cx="'+X(im).toFixed(1)+'" cy="'+yL(C[im]).toFixed(1)+'" r="1.8"/>');
     o.push('<text class="lb" x="'+ax.toFixed(1)+'" y="'+ay.toFixed(1)+'" text-anchor="'+L.a+'">'+D[im]+', '+Math.round(C[im])+'</text>');
+  }
+
+  for(var q=0;q<HM.length;q++){
+    var U=HM[q], iu=IX[U.d];
+    if(iu===undefined||Hh[iu]===null) continue;
+    var hx=X(iu), hy=yL(Hh[iu]);
+    o.push('<circle class="hdot3" cx="'+hx.toFixed(1)+'" cy="'+hy.toFixed(1)+'" r="3.4"/>');
+    o.push('<text class="hv" x="'+(hx+U.o).toFixed(1)+'" y="'+(hy+U.dy).toFixed(1)+'" text-anchor="'+U.a+'">'+U.t+'</text>');
   }
 
   o.push('<rect x="85" y="120" width="107" height="26" fill="#00B0F0"/>');
@@ -609,6 +629,14 @@ for L in LBL:
     d0.append('<text class="lb" x="%.1f" y="%.1f" text-anchor="%s">%s, %d</text>'
               % (tx, ay, L["a"], L["d"], round(CUM[i])))
 _it = min(N - 1, int(I0D + (117 - XA) / DXW))
+for _h in HM:
+    _i = IX.get(_h["d"])
+    if _i is None or _i < I0D or _i > I1D or HOLD[_i] is None:
+        continue
+    _x, _y = xw(_i), yL(HOLD[_i])
+    d0.append('<circle class="hdot3" cx="%.1f" cy="%.1f" r="3.4"/>' % (_x, _y))
+    d0.append('<text class="hv" x="%.1f" y="%.1f" text-anchor="%s">%s</text>'
+              % (_x + _h["o"], _y + _h["dy"], _h["a"], fmtv(HOLD[_i])))
 d0.append('<rect x="85" y="120" width="107" height="26" fill="#00B0F0"/>')
 d0.append('<text class="lg" x="138.5" y="137" text-anchor="middle">上证指数</text>')
 if IDX[_it]:
@@ -633,7 +661,8 @@ _PAD = {"gl": ' stroke="#D9D9D9" stroke-width="1"', "fr": ' stroke="#7F7F7F" str
         "lb": ' font-size="11" fill="#262626"',
         "hint": ' font-size="11" fill="#8C8C8C"',
         "cn": ' font-size="13" fill="#d43d2a" font-weight="bold"',
-        "gr": ' font-size="13" fill="#1f9d7b" font-weight="bold"'}
+        "gr": ' font-size="13" fill="#1f9d7b" font-weight="bold"',
+        "hv": ' font-size="13.5" fill="#7030A0" font-weight="bold"'}
 
 
 def harden(s):
@@ -642,6 +671,13 @@ def harden(s):
 
 
 STATIC, STATIC_DYN = harden(STATIC), harden(STATIC_DYN)
+
+HM_OUT = []
+for _h in HM:
+    _i = IX.get(_h["d"])
+    _v = HOLD[_i] if (_i is not None and HOLD[_i] is not None) else None
+    HM_OUT.append({"d": _h["d"], "o": _h["o"], "dy": _h["dy"], "a": _h["a"],
+                   "t": fmtv(_v) if _v is not None else ""})
 
 html = (TPL.replace("__W__", str(W)).replace("__H__", str(H_))
         .replace("__XA__", str(XA)).replace("__XB__", str(XB))
@@ -656,6 +692,7 @@ html = (TPL.replace("__W__", str(W)).replace("__H__", str(H_))
         .replace("__RED__", json.dumps(RED, ensure_ascii=False))
         .replace("__GRN__", json.dumps(GRN, ensure_ascii=False))
         .replace("__RECTS__", json.dumps(RECTS, ensure_ascii=False))
+        .replace("__HM__", json.dumps(HM_OUT, ensure_ascii=False))
         .replace("__P__", json.dumps(P).replace('"', ''))
         .replace("__BTNALL__", cfg["btn"])
         .replace("__BACK__", cfg["back"]))
