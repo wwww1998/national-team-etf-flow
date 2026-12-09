@@ -43,6 +43,12 @@ jobs:
         run: |
           python refresh_broad.py || (echo "::warning::宽基首次刷新失败, 60s后重试"; sleep 60; python refresh_broad.py)
 
+      - name: 生成走势图高清图片(3倍像素截图)
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python shot_flow.py || echo "::warning::走势图截图失败(不影响报表)"
+
       - name: 将生成报表复制为 index.html / broad.html 并提交(含走势图/份额/K线缓存回写)
         run: |
           cp "国家队ETF每日净买入卖出报表.html" index.html
@@ -59,6 +65,8 @@ jobs:
           [ -f etf-flow.html ] && git add etf-flow.html
           [ -f etf-flow-broad.html ] && git add etf-flow-broad.html
           [ -f _idx_hist.json ] && git add _idx_hist.json
+          # 走势图高清图片(shot_flow.py 生成)
+          [ -f flow-chart-broad.png ] && git add flow-chart-broad.png
           if git diff --cached --quiet; then
             echo "报表无变化, 跳过提交"
           else
