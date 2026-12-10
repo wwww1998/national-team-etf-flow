@@ -20,6 +20,12 @@ on:
 permissions:
   contents: write
 
+# 同一时间只允许一个刷新任务在跑: 多个 cron 档位被 schedule 触发器挤到一起时排队执行,
+# 避免两次运行同时 git push 造成 "[rejected] (fetch first)" 丢数据
+concurrency:
+  group: daily-refresh
+  cancel-in-progress: false
+
 jobs:
   refresh:
     runs-on: ubuntu-latest
@@ -71,5 +77,15 @@ jobs:
             echo "报表无变化, 跳过提交"
           else
             git commit -m "chore: 每日自动刷新国家队ETF净买卖报表 ($(date +%F\ %T) 北京+8)"
-            git push
+            # 推送失败(他方先推送/网络抖动)时拉取重基后重试, 冲突时保留本次生成的结果
+            for i in 1 2 3 4; do
+              if git pull --rebase --autostash -X ours origin main >/dev/null 2>&1 && git push; then
+                echo "已推送(第 $i 次尝试)"
+                break
+              fi
+              echo "::warning::第 $i 次推送失败, 20s 后重试"
+              git rebase --abort >/dev/null 2>&1 || true
+              sleep 20
+            done
+            git status --short | head -20
           fi
