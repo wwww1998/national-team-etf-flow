@@ -107,7 +107,7 @@ def last_published_state():
         except Exception:
             continue
         day = re.search(r"数据日\s*<b>(\d{8})</b>", s)
-        upd = re.search(r"更新时间\s*<b>([^<]+)</b>", s)
+        upd = re.search(r"数据抓取时间[^<]*<b>([^<]+)</b>", s)
         if day:
             return {"day": day.group(1), "updated": (upd.group(1) if upd else None)}
     return None
@@ -935,7 +935,8 @@ def main():
     w_sum = cum(week_days); m_sum = cum(month_days)
 
     lpub = last_published_state()
-    stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
+    # 抓取时间统一用北京时间(GitHub Actions 运行在 UTC, 直接 now() 会少 8 小时, 容易被误读成盘中时间)
+    stamp = datetime.now(timezone(timedelta(hours=8))).strftime("%Y-%m-%d %H:%M")
     if lpub and lpub.get("day") == today:
         stamp = lpub.get("updated") or stamp
     # 各类指数K线: 逐类尝试东财secid, 失败退腾讯; 仍缺的用历史K线缓存补齐(保证不出现整段空白)
@@ -1428,7 +1429,7 @@ svg text{{fill:var(--mut);font-size:10px}}
     <div>
       <h1>全部宽基ETF · 每日净买入 / 净卖出</h1>
       <div class="sub"><span>数据日 <b>{escape_html(p['data_asof'])}</b></span>
-        <span>更新时间 <b>{escape_html(p['updated'])}</b></span>
+        <span>数据抓取时间（北京时间） <b>{escape_html(p['updated'])}</b></span>
         <span>标的口径：8大宽基指数跟踪ETF 共 <b>{len(etfs)}</b> 只 · 全市场净申赎</span>
         <button onclick="location.reload()" title="点击重新加载，并按沪深两市同步日期展示最新数据"
            style="cursor:pointer;margin-left:6px;padding:4px 12px;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--card,#fff);color:var(--txt,#111);font-size:12px">🔄 刷新数据</button>
