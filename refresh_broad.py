@@ -44,8 +44,8 @@ def incremental_dates(cache, cal_days):
         start = refresh
     return gen_cal_days(start, today)
 
-FRESH_RETRY = 2          # 数据滞后时最多重试次数
-FRESH_WAIT = 150         # 每次重试间隔秒数
+FRESH_RETRY = int(os.environ.get("FRESH_RETRY", "2"))    # 数据滞后时最多重试次数(云端晚间档可调大以等待交易所发布)
+FRESH_WAIT = int(os.environ.get("FRESH_WAIT", "150"))    # 每次重试间隔秒数
 
 def load_trade_calendar(cache):
     """A股交易日历(YYYYMMDD集合). 优先复用缓存(须覆盖到今日之后), 否则拉取新浪交易日历并写回缓存.
